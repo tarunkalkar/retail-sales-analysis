@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the project was made</title>
+<meta name="claude:search" content="A step-by-step tutorial on how a retail sales analysis portfolio project was built, from reading the brief to a rendered walkthrough video. It is drawn as a metro line whose stations are the ten steps, coloured by the kind of tool used, with commands, code, mistakes and fixes for each step. Also a making-of, build log or process walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a tutorial and build log for a data-analyst portfolio project
+   IDEA a metro map: one line through ten stations, the line's colour says which kind of tool was used
+   PICTURE the full route across the first screen, every station with its tools, linking down to its step
+   COLOUR white, black, line colours red (Claude connectors), blue (data and SQL), amber (checking), green (video)
+   TYPE Figtree 800 for titles and station numbers, Figtree for text, Menlo for code
+   LAYOUT title and summary across the top, route full width beneath; steps as rows with a station marker in a left column; phone: route turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0b0b0c,#eef0f3);--mute:light-dark(#55595f,#a2a8b1);--rule:light-dark(#e3e5e8,#262b33);--code:light-dark(#f4f5f7,#161a21);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8dff);--amber:#ffb400;--green:light-dark(#00a05a,#1fc07a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;max-width:62ch}
+.mute{color:var(--mute)}
+a{color:inherit}
+code{font:14px/1.5 Menlo,ui-monospace,monospace;overflow-wrap:anywhere}
+.top{border-top:10px solid var(--ink)}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px 48px;align-items:end}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;font-size:15px}
+.legend span{display:flex;align-items:center;gap:10px}
+.legend i{flex:none;width:34px;height:8px;border-radius:4px}
+.route{position:relative;margin-top:34px;padding-top:8px}
+.track{position:absolute;left:28px;right:28px;top:36px;height:12px;border-radius:6px;display:flex;overflow:hidden}
+.track b{flex:1}
+.stops{position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.stops a{display:block;text-decoration:none;text-align:center;padding:0 2px 8px;border-radius:10px}
+.stops a:hover .dot,.stops a:focus-visible .dot{transform:scale(1.12)}
+.stops a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dot{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;background:var(--bg);border:8px solid var(--c);display:grid;place-items:center;font-weight:800;font-size:19px;transition:transform .2s}
+.stops strong{display:block;font-size:15px;line-height:1.25;margin-bottom:4px}
+.stops small{display:block;font-size:13px;line-height:1.35;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin-top:30px;border-top:1px solid var(--rule);padding-top:20px}
+.facts b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.facts span{font-size:14px;color:var(--mute)}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.nav .scroll{display:flex;gap:6px;padding:10px max(5vw,16px);max-width:1240px;margin:0 auto}
+.nav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;border:1px solid var(--rule)}
+.nav a:hover{border-color:var(--ink)}
+.step{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 28px;border-top:1px solid var(--rule)}
+.rail{position:relative}
+.rail::before{content:"";position:absolute;left:38px;top:0;bottom:0;width:12px;background:var(--c)}
+.rail .dot{position:sticky;top:84px;margin:0;width:88px;height:88px;border-width:12px;font-size:28px}
+.body{padding-bottom:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+.tool{font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;border:2px solid var(--c);white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 36px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin-bottom:6px}
+.code{position:relative;margin:10px 0 16px}
+pre{margin:0;background:var(--code);border:1px solid var(--rule);border-radius:10px;padding:16px 84px 16px 18px;overflow-x:auto;font:13.5px/1.6 Menlo,ui-monospace,monospace}
+.copy{position:absolute;top:8px;right:8px;font:600 13px Figtree,sans-serif;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:focus-visible{outline:3px solid var(--blue)}
+.fix{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:8px 0 14px}
+.fix p{margin:0 0 6px}
+.out{font-size:15px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600;white-space:nowrap}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+@media(max-width:900px){.head{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.track{left:24px;right:auto;top:28px;bottom:28px;width:12px;height:auto;flex-direction:column}
+.stops{grid-template-columns:minmax(0,1fr);gap:4px}
+.stops a{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 14px;text-align:left;align-items:center;padding:4px 0}
+.stops .dot{grid-row:span 2;margin:0}
+.stops strong{margin:0}
+.step{grid-template-columns:44px minmax(0,1fr);gap:0 14px}
+.rail::before{left:16px}
+.rail .dot{width:44px;height:44px;border-width:7px;font-size:17px;top:70px}
+.nav{position:static}
+}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;white-space:normal;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:700;flex:none}}
+@media(prefers-reduced-motion:reduce){.dot{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+<div class="wrap">
+ <div class="head">
+  <div>
+   <h1>How the Retail Sales Analysis project was made, step by step</h1>
+   <p class="lede">Ten steps took the project from a roadmap in Google Docs to a tested SQL analysis, an interactive demo and a narrated video. Each stop below names the tools used there, the commands run, what went wrong and how it was fixed.</p>
+  </div>
+  <div class="legend" aria-label="Line colours">
+   <span><i style="background:var(--red)"></i>Claude connectors and artifacts</span>
+   <span><i style="background:var(--blue)"></i>Data, SQL and Python</span>
+   <span><i style="background:var(--amber)"></i>Checking and testing</span>
+   <span><i style="background:var(--green)"></i>Video and sound</span>
+  </div>
+ </div>
+ <nav class="route" aria-label="The ten steps">
+  <div class="track" id="track"></div>
+  <ol class="stops" id="stops"></ol>
+ </nav>
+ <div class="facts">
+  <div><b>43,900</b><span>sales lines analysed</span></div>
+  <div><b>12</b><span>SQL files</span></div>
+  <div><b>19</b><span>data checks, all 0</span></div>
+  <div><b>31</b><span>tests, all passing</span></div>
+  <div><b>3:47</b><span>walkthrough video</span></div>
+ </div>
+</div>
+</header>
+
+<div class="nav"><div class="scroll" id="nav"></div></div>
+
+<main id="steps"></main>
+
+<section class="band" id="tools" style="border-top:10px solid var(--ink)">
+<div class="wrap">
+ <h2>Every tool, and where it was used</h2>
+ <p class="mute">Free and local unless marked. Versions are the ones pinned in the project.</p>
+ <div class="scroll"><table class="stack" id="tooltable"><thead><tr><th>Tool</th><th>What it is</th><th>Used in</th><th>Why this one</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="redo" style="background:var(--code)">
+<div class="wrap">
+ <h2>Run the whole project yourself</h2>
+ <p>On a Mac or Linux machine with Python 3 and git. This is the same sequence used to prove the project works from a clean clone.</p>
+ <div class="code"><button class="copy" type="button">Copy</button><pre>git clone https://github.com/tarunkalkar/retail-sales-analysis.git
+cd retail-sales-analysis
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt     # duckdb 1.4.5, matplotlib 3.9.4
+.venv/bin/python run_analysis.py               # 19 checks, 10 tables, 5 charts
+.venv/bin/python -m unittest -v                # 31 tests
+.venv/bin/python demo/build_demo.py            # rebuilds demo/index.html
+open demo/index.html</pre></div>
+ 
+</div>
+</section>
+
+<script>
+{
+const C={r:"var(--red)",b:"var(--blue)",a:"var(--amber)",g:"var(--green)"};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const S=[
+{id:"brief",c:"r",t:"Read the brief",s:"Google Drive",
+ tools:["Google Drive connector","Claude Docs connector"],
+ why:"The roadmap \"7 Data Analyst Projects\" lives in Google Docs. Before writing any code, the whole document was read, and only Project 1, Retail Sales Analysis, was taken forward.",
+ did:["Read the document with the Google Drive connector's read_file_content, using the file id from its shared link.","Pulled out what Project 1 asks for: SQL joins across tables, data cleaning, KPIs, and a short business write-up.","Wrote the short context of the whole roadmap into a Claude Doc, as a reference document."],
+ out:"A one-page context doc on claude.ai, and a scope: SQL joins, cleaning, KPIs and findings for Project 1."},
+{id:"data",c:"b",t:"Find the data",s:"curl",
+ tools:["curl","Terminal"],
+ why:"The project needs multi-table retail data that is free to publish. Two free synthetic datasets from Misata Studio (CC0 licence) were downloaded and compared.",
+ did:["Downloaded the candidates with curl into a scratch folder, then opened their CSVs.","Picked the retail star schema: one fact table of 43,900 sales lines and four dimension tables (customers, products, stores, dates). It suits a joins project better than a single orders file.","Copied the five CSVs into data/raw/ unchanged, and stated in the README, first thing, that the data is synthetic."],
+ code:"curl -sL -m 30 -o retail.zip https://www.misata.studio/...   # dataset page\nls data/raw\n# dim_customer.csv  dim_date.csv  dim_product.csv  dim_store.csv  fact_sales.csv",
+ out:"5 CSV files: 43,900 sales, 2,000 customers, 400 products, 20 stores, 731 dates."},
+{id:"setup",c:"b",t:"Set up the folder",s:"Python, git",
+ tools:["Python 3 venv","pip","git"],
+ why:"Everything runs from one folder in Downloads, with exact library versions so anyone gets the same numbers.",
+ did:["Made one project folder, retail-sales-analysis, with data/, sql/, outputs/, docs/ and tests/.","Created a virtual environment and pinned two libraries: DuckDB to run SQL on the CSVs, and matplotlib for charts.","Started a git repository. Commits are authored to the GitHub account that publishes the project."],
+ code:"python3 -m venv .venv\n.venv/bin/pip install -r requirements.txt\ngit init",
+ out:"requirements.txt (duckdb==1.4.5, matplotlib==3.9.4), .gitignore for .venv."},
+{id:"clean",c:"b",t:"Profile and clean",s:"DuckDB",
+ tools:["DuckDB SQL"],
+ why:"No number is trusted until the data is proven clean. Each check counts bad rows, and all 19 must return 0.",
+ did:["sql/00_load.sql loads each CSV as a table with read_csv_auto.","sql/01_integrity_checks.sql runs 19 checks: duplicate keys, broken joins, nulls, duplicate lines, impossible quantities, discounts or dates, revenue that doesn't match its formula, and more.","Profiling showed two surprises: no order ID and no returns. So a visit was defined as one customer at one store on one day.","docs/cleaning_log.md records each rule with its row count, including the odd things that were kept: 659 rounding gaps of up to 3 cents, 2 shared email addresses, 566 sales below cost."],
+ code:"-- Every check returns the number of offending rows. All must be 0.\nSELECT 'fact_sales.sale_id duplicated' AS check_name,\n       COUNT(*) - COUNT(DISTINCT sale_id) AS bad_rows FROM fact_sales\nUNION ALL SELECT 'orphan store_key', COUNT(*) FROM fact_sales\n  WHERE store_key NOT IN (SELECT store_key FROM dim_store)\nUNION ALL SELECT 'discount outside 0-30%', COUNT(*) FROM fact_sales\n  WHERE discount_pct NOT BETWEEN 0 AND 0.3",
+ fix:[["DuckDB refused two queries.","days and both are reserved words in DuckDB, so using them as column aliases failed. They were renamed."]],
+ out:"19 of 19 checks return 0, and a cleaning log you can read."},
+{id:"sql",c:"b",t:"Analyse in SQL",s:"DuckDB",
+ tools:["DuckDB SQL"],
+ why:"Every finding is one SQL file with one output table, so each claim can be traced to its query.",
+ did:["02_sales_view.sql joins the fact table to all four dimensions in one view, adding cost, gross profit and visit_id.","03 to 11 answer one question each: headline KPIs, KPIs computed two ways, profit by category, discount against margin, customer concentration, growth, growth drivers, when people shop, and stores.","04_kpi_two_ways.sql shows why grain matters: average order value is $56.24 per line but $61.78 per visit."],
+ code:"CREATE OR REPLACE VIEW sales AS\nSELECT f.*, f.quantity * p.unit_cost AS cogs,\n       f.revenue - f.quantity * p.unit_cost AS gross_profit,\n       (f.customer_key, f.store_key, f.date_key) AS visit_id, ...\nFROM fact_sales f\nJOIN dim_date d     USING (date_key)\nJOIN dim_product p  USING (product_key)\nJOIN dim_customer c USING (customer_key)\nJOIN dim_store s    USING (store_key);",
+ out:"10 CSV tables in outputs/tables. Revenue $2,468,740, up 19.8% in 2025; Electronics is 42% of revenue but 26% of gross profit, and loses money at 30% off."},
+{id:"write",c:"b",t:"Charts and write-up",s:"matplotlib",
+ tools:["Python","matplotlib","Markdown","Mermaid"],
+ why:"A hiring manager reads the README first, so it opens with the question and the answer in one line, then the charts.",
+ did:["run_analysis.py runs every SQL file in order, stops if any check isn't 0 or a published total doesn't match, and writes the tables and 5 charts.","Wrote README.md (question, answer, data diagram, how to run), docs/summary.md (findings and recommendations) and docs/cleaning_log.md.","Recommendation: cap Electronics discounts at 20%. That adds $9,344 of gross profit over two years if units stay the same, so test it in a few stores first."],
+ fix:[["Dollar signs broke chart text.","matplotlib reads $...$ as maths. They were escaped as \\$."],["Titles and source lines collided.","Spacing was adjusted and each chart image checked by eye."],["A gross-profit-by-year figure in the first summary was wrong.","Recomputed and corrected to $367,519 → $434,375 (+18.2%). A test now holds it."],["The Mermaid diagram could not be rendered locally.","Installing the Mermaid command-line tool was blocked, so the diagram uses GitHub's standard layout and is marked as not checked by eye."]],
+ out:"5 charts in outputs/charts, a README, a one-page summary and a cleaning log."},
+{id:"test",c:"a",t:"Test everything",s:"unittest",
+ tools:["Python unittest","git clone"],
+ why:"Nothing was published until it was tested. The tests recompute every number in plain Python, without SQL, so a wrong query can't agree with itself.",
+ did:["tests/test_project.py holds 31 tests in four groups. IndependentNumbers recomputes totals from the raw CSVs. Pipeline runs the analysis and compares every table. WriteUp checks each claim in the docs, phrase by phrase. Hygiene checks for personal paths, credentials, tracked caches and file sizes.","Planted errors on purpose (mutation testing): a wrong number in the summary, a broken store join, a corrupted data value. Each one was caught.","Cloned the repository into an empty folder, set it up from scratch and ran everything again."],
+ code:".venv/bin/python -m unittest -v\n...\nRan 31 tests\nOK",
+ fix:[["0 tests were found at first.","The tests folder needed an __init__.py file."],["One helper hid a built-in method.","cls.run shadowed TestCase.run, so it was renamed to cls.proc."],["Mutation testing found gaps.","A wrong store join and a false claim that happened to match another number both slipped through. Full table comparisons and phrase-level claim checks were added."]],
+ out:"31 of 31 tests pass, and every planted error is caught."},
+{id:"demo",c:"r",t:"Build the demo page",s:"Claude artifact",
+ tools:["Python","HTML and JS","Claude artifacts","headless Chrome"],
+ why:"An HTML environment lets anyone walk through the project without installing anything.",
+ did:["demo/build_demo.py reads the real outputs (tables, SQL text, test log) and writes them into demo/template.html, so the page can't drift from the project.","The page shows the six steps, every SQL file with its result, the charts, a discount-cap simulator and the test run.","Published it as a private Claude artifact with publish_files, and checked screenshots in headless Chrome at desktop and phone widths."],
+ fix:[["The simulator was $1 off.","It added up rounded rows. The build now passes unrounded values."],["A chart label was rounded twice (32.53 → 32.5 → 32).","Labels now round once, from exact values."],["The tests box was cut off, and jumping to a step hid its heading.","Removed the height cap and added scroll padding."]],
+ out:"demo/index.html in the repo, and the published demo on claude.ai."},
+{id:"video",c:"g",t:"Make the video",s:"HyperFrames",
+ tools:["macOS say","ffmpeg","HyperFrames","GSAP","SFX library"],
+ why:"A 16:9 walkthrough with an AI voiceover, timing each step so it lands.",
+ did:["Wrote script.json: 14 scenes, a hook first, then the question, data, each step and finding, the recommendation, the tests and an end card.","build_vo.py voices each line with macOS say (voice Daniel), joins them with ffmpeg and writes timing.json with the start and end of every line.","build.py fills template.tpl with that timing and the project's real numbers, and asserts key figures (such as 42 / 26 / 20) so a wrong number stops the build.","Animated in HyperFrames (HTML + GSAP): counters, a star schema that draws itself, 19 checks ticking to 0, typed SQL, line and bar charts, a heatmap, a slider, the scrolling test run. Burned-in captions, a music bed and about 110 timed sound effects.","Ran hyperframes check and fixed every error, looked at a frame from every scene, then rendered."],
+ code:"python3 build_vo.py Daniel 178     # voiceover + timing.json\npython3 build.py v01               # index.html + versions/index_v01.html\nnpx hyperframes check\nnpx hyperframes snapshot --at 14.6,36.4,50\nnpx hyperframes render -o \"../Retail Sales Analysis Walkthrough v01.mp4\"",
+ fix:[["ElevenLabs had no API key.","Fell back to the free macOS voice. A Premium macOS voice or an ElevenLabs key can replace it, and the timing follows."],["29 check errors: text hidden under other layers, and overlapping charts.","Earlier layers now fade out fully, and sound effects use their true length."],["The question line showed raw HTML.","Splitting the text into words had cut a tag in half. Words are now coloured one by one."]],
+ out:"Retail Sales Analysis Walkthrough v01.mp4: 1920×1080, 30 fps, 3:47, 17 MB."},
+{id:"ship",c:"r",t:"Ship to GitHub",s:"public repo",
+ tools:["git","GitHub (public repo)"],
+ why:"Only after the tests, demo and video were done was the project published as a public GitHub repository.",
+ did:["Set the commit author to the GitHub account, using its private noreply email address.","Added this tutorial (HTML and PDF) and a how-to-use guide to docs/, linked from the README, and re-ran all 31 tests.","Created the public repository on GitHub, pushed, and checked that the README, charts and Mermaid diagram display."],
+ out:"github.com/tarunkalkar/retail-sales-analysis"}
+];
+const T=[
+["Google Drive connector","Reads Google Docs from Claude","Read the brief","Opened the roadmap without copy-pasting"],
+["Claude Docs connector","Living documents on claude.ai","Read the brief","Kept the context as an editable doc"],
+["curl","Command-line downloader","Find the data","Fetched the dataset files directly"],
+["Python 3 + venv","Language and an isolated set of libraries","Set up, charts, tests, demo, video","Free, and the standard for analysts"],
+["DuckDB 1.4.5","SQL database that reads CSVs directly, with no server","Profile and clean, Analyse in SQL","Real SQL joins on files, with nothing to install or host"],
+["matplotlib 3.9.4","Python charting library","Charts and write-up","Static PNG charts that display on GitHub"],
+["git","Version control","Set up onward","History of every change, ready to push"],
+["unittest","Python's built-in test runner","Test everything","Nothing extra to install"],
+["Claude artifacts","Hosted pages on claude.ai (publish_files)","Build the demo page","A private, shareable demo link"],
+["Headless Chrome","Chrome without a window, for screenshots","Build the demo page","Checked the page at phone and desktop widths"],
+["macOS say","Built-in text-to-speech","Make the video","Free voiceover, scriptable per line"],
+["ffmpeg","Audio and video toolkit","Make the video","Joined the voice lines and checked the final file"],
+["HyperFrames 0.9.104 + GSAP","Videos written as HTML and animation timelines","Make the video","Every frame driven by the real numbers, rebuilt with one command"]
+];
+document.getElementById("track").innerHTML=S.map(x=>`<b style="background:${C[x.c]}"></b>`).join("");
+document.getElementById("stops").innerHTML=S.map((x,i)=>`<li><a href="#${x.id}" style="--c:${C[x.c]}"><span class="dot">${i+1}</span><strong>${esc(x.t)}</strong><small>${esc(x.s)}</small></a></li>`).join("");
+document.getElementById("nav").innerHTML=S.map((x,i)=>`<a href="#${x.id}">${i+1}. ${esc(x.t)}</a>`).join("")+`<a href="#tools">All tools</a><a href="#redo">Run it</a>`;
+const codeBlock=c=>`<div class="code"><button class="copy" type="button">Copy</button><pre>${esc(c)}</pre></div>`;
+document.getElementById("steps").innerHTML=S.map((x,i)=>`<section class="band step" id="${x.id}" style="--c:${C[x.c]}">
+ <div class="rail"><span class="dot">${i+1}</span></div>
+ <div class="body wrap" style="margin:0">
+  <div class="hd"><h2>Step ${i+1}: ${esc(x.t)}</h2>
+  <div class="tools">${x.tools.map(t=>`<span class="tool">${esc(t)}</span>`).join("")}</div>
+  <p class="lede">${esc(x.why)}</p></div>
+  <div class="${x.code?"cols":""}">
+   <div><h3>What I did</h3><ul>${x.did.map(d=>`<li>${esc(d)}</li>`).join("")}</ul></div>
+   ${x.code?`<div><h3>The code</h3>${codeBlock(x.code)}</div>`:""}
+  </div>
+  ${x.fix?`<h3>What went wrong, and the fix</h3>${x.fix.map(f=>`<div class="fix"><p><strong>${esc(f[0])}</strong> ${esc(f[1])}</p></div>`).join("")}`:""}
+  <p class="out"><strong style="color:var(--ink)">Result:</strong> ${esc(x.out)}</p>
+ </div></section>`).join("");
+document.querySelector("#tooltable tbody").innerHTML=T.map(r=>`<tr>${r.map((v,j)=>`<td data-l="${["Tool","What it is","Used in","Why"][j]}">${esc(v)}</td>`).join("")}</tr>`).join("");
+document.addEventListener("click",async e=>{const b=e.target.closest(".copy");if(!b)return;const t=b.nextElementSibling.textContent;try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(_){b.textContent="Select and copy"}setTimeout(()=>b.textContent="Copy",1600)});
+}
+</script>
+</body>
+</html>

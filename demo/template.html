@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail sales analysis demo</title>
+<meta name="claude:search" content="An interactive walk-through of a SQL retail sales analysis project on synthetic star-schema data. Step through question, profiling, cleaning checks, the SQL queries with their results, interactive charts, a discount what-if simulator and the test run. Looks like a scientific plate: white page, dark ink, blue and red data marks. Also a data analyst portfolio demo or project showcase.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  clinical and exact: a lab notebook that shows its working
+   IDEA   a scientific plate: the analysis laid out as a numbered sequence of figures
+   PICTURE each step's own exhibit, large: schema, checks, SQL + result, charts, simulator
+   COLOUR white, ink #10131a, prussian #0b4f8a for data, carmine #c1121f for losses; night #0f1217
+   TYPE   Literata 600 display + Literata text; tabular figures in tables
+   LAYOUT header with key figures, a step rail, one wide plate per step */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e4df);--mute:light-dark(#555b66,#9aa0aa);--line:light-dark(#d9dce1,#2b3038);--soft:light-dark(#f3f5f8,#171b21);--blue:light-dark(#0b4f8a,#6ea8e6);--blue2:light-dark(#9db8d6,#3c5a7a);--red:light-dark(#c1121f,#ff6b6b);--grey:light-dark(#b9bec6,#4a5059)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;font-weight:600;text-wrap:balance}
+h3{font-size:18px;margin:26px 0 8px;font-weight:600}
+p{max-width:68ch;margin:0 0 12px}.mute{color:var(--mute)}.small{font-size:13px}
+.note{font-size:14px;color:var(--mute);border-left:2px solid var(--red);padding-left:10px;max-width:68ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px 28px;margin:22px 0 0;border-top:1px solid var(--line);padding-top:16px}
+.kpis b{display:block;font-size:clamp(24px,3vw,30px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpis span{font-size:13px;color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:13px 12px;color:var(--mute);text-decoration:none;font-size:15px;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current]{color:var(--ink);border-color:var(--blue);font-weight:600}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.step{display:none}.step.on{display:block}
+.lead{font-size:18px;max-width:70ch}
+.fig{position:relative;min-height:340px;margin:12px 0 6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cap{font-size:14px;color:var(--mute);margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}td.n,th.n{text-align:right;white-space:nowrap}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+pre{background:var(--soft);padding:14px 16px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:0;border-radius:4px;max-height:420px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.bench{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;margin-top:14px}
+.files button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:9px 10px;font:14px Literata,serif;color:var(--mute);cursor:pointer;min-height:44px}
+.files button[aria-pressed=true]{border-color:var(--blue);color:var(--ink);background:var(--soft);font-weight:600}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+button.act,select{font:15px Literata,serif;padding:8px 14px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.checks{columns:2;column-gap:32px;font-size:14px;margin:8px 0 0;padding:0;list-style:none}
+.checks li{break-inside:avoid;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0}
+.checks b{color:var(--blue);font-variant-numeric:tabular-nums}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;align-items:center;font-size:14px;margin:10px 0}
+.hbar i{display:block;height:14px}.hbar small{color:var(--mute);font-size:13px;margin-left:6px;white-space:nowrap}
+.heat{display:grid;grid-template-columns:40px repeat(12,minmax(0,1fr));gap:2px;font-size:12px;color:var(--mute)}
+.heat div{aspect-ratio:1.6;border-radius:2px}.heat span{text-align:center}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:start}
+.sim label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.big{font-size:clamp(30px,4vw,44px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+.pos{color:var(--blue)}.neg{color:var(--red)}
+.term{background:#0f1217;color:#d6dbe2;padding:16px;font:13px/1.6 ui-monospace,Menlo,monospace;border-radius:4px;overflow-x:auto}
+.term .ok{color:#7fd18b}
+ol.rec li{margin-bottom:10px;max-width:70ch}
+.schema-list{display:none}
+@media(max-width:760px){.two,.sim,.bench{grid-template-columns:minmax(0,1fr)}.checks{columns:1}.files{display:flex;overflow-x:auto;gap:4px}.files button{flex:none;width:auto;border-left:0;border-bottom:3px solid transparent}.files button[aria-pressed=true]{border-color:var(--blue)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.schema-svg{display:none}.schema-list{display:block}}
+@media(prefers-reduced-motion:no-preference){.step.on{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <h1>Retail sales analysis</h1>
+  <p class="lead">Where does a 20-store chain make its money, and what is quietly costing it profit? SQL joins, data cleaning and KPI analysis on a five-table star schema, step by step.</p>
+  <p class="note">Synthetic data: Misata Studio's free "Retail star schema" (CC0). Generated stores and customers, 2024–2025, not a real retailer.</p>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav><div class="scroll" id="nav"></div></nav>
+<main>
+<section class="step band" id="question">
+  <h2>1 · Question and data</h2>
+  <p class="lead">One business question, written before opening the data: <b>where does the chain make its money, and what is costing it profit?</b></p>
+  <p>The data is a star schema. Every sale is a row in <code>fact_sales</code>; four dimension tables describe who bought, what, where and when. Each arrow is a join key.</p>
+  <div class="fig schema-svg" style="min-height:400px"><svg id="schema" role="img" aria-label="Star schema: fact_sales joined to customer, product, store and date dimensions"></svg></div>
+  <div class="schema-list" id="schemaList"></div>
+</section>
+<section class="step band" id="profile">
+  <h2>2 · Profile</h2>
+  <p class="lead">Before any cleaning: how big is each table, what columns does it hold, and what does a row look like?</p>
+  <div class="scroll"><table class="stack" id="tables"></table></div>
+  <h3>First rows of fact_sales</h3>
+  <div class="scroll"><table id="sample"></table></div>
+  <p class="cap">There is no order ID and no returns column, so the analysis defines a <b>visit</b> as one customer at one store on one day.</p>
+</section>
+<section class="step band" id="clean">
+  <h2>3 · Clean and check</h2>
+  <p class="lead">The data is generated clean, so the work is to prove it: <span id="checkCount"></span> checks, each counting offending rows. Every one returns 0. No rows were removed.</p>
+  <ul class="checks" id="checks"></ul>
+  <h3>Cleaning log</h3>
+  <div class="scroll"><table class="stack" id="log"><thead><tr><th>What I found</th><th>Rows touched</th><th>What I did</th><th>Why</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="step band" id="analyse">
+  <h2>4 · Analyse in SQL</h2>
+  <p class="lead">Every number comes from a query kept in the repository. Pick a file to see its SQL and the result it returned.</p>
+  <div class="bench"><div class="files" id="files" role="group" aria-label="SQL files"></div>
+    <div><div class="bar"><b id="fname"></b><button class="act" id="copy" type="button">Copy SQL</button><span class="small mute" id="copied" aria-live="polite"></span></div>
+      <pre id="code"></pre><h3>Result</h3><div class="scroll" id="result"></div></div></div>
+</section>
+<section class="step band" id="explain">
+  <h2>5 · Explain: five findings</h2>
+  <div class="bar"><b>Monthly net revenue</b><select id="cat" aria-label="Category"></select></div>
+  <div class="fig"><svg id="growth"></svg></div><p class="cap" id="growthCap"></p>
+  <div class="two">
+    <div><h3>Electronics brings 42% of revenue but 26% of gross profit</h3><div id="share"></div>
+      <p class="cap">Grey: share of revenue. Blue: share of gross profit, with the category's margin.</p></div>
+    <div><h3>A 30% discount turns Electronics into a loss</h3><div class="fig" style="min-height:300px"><svg id="disc"></svg></div>
+      <p class="cap">Gross margin by discount depth, per category.</p></div>
+  </div>
+  <div class="two">
+    <div><h3 id="lorenzT"></h3><div class="fig" style="min-height:300px"><svg id="lorenz"></svg></div>
+      <p class="cap">Cumulative share of revenue, customers ranked from biggest to smallest. The dashed line is perfect equality.</p></div>
+    <div><h3>Saturday and weekday evenings carry the week</h3><div class="heat" id="heat"></div>
+      <p class="cap" id="heatCap"></p></div>
+  </div>
+</section>
+<section class="step band" id="recommend">
+  <h2>6 · Recommend</h2>
+  <p class="lead">Try the main recommendation: cap how deep each category can be discounted, and see what it does to gross profit.</p>
+  <div class="sim"><div id="caps"></div>
+    <div><p class="mute small">Two-year gross profit with these caps</p><div class="big" id="simGp"></div><p id="simTxt"></p>
+      <p class="note">Assumes the same units sell at the shallower discount. Real demand would fall somewhat, so treat this as the most a cap could recover. Test in a few stores first.</p></div></div>
+  <h3>Recommendations</h3>
+  <ol class="rec">
+    <li><b>Cap Electronics discounts at 20%.</b> At 20% off the category still earns a 9% margin; at 30% it loses money.</li>
+    <li><b>Set discount depth per category from its margin.</b> Today every category gets the same 0–30% ladder; Apparel can carry 30% off at 37% margin, Electronics and Grocery can't.</li>
+    <li><b>Protect the top 200 customers.</b> They bring half of revenue. Check first whether they are trade buyers: one shopped at all 20 stores, 681 times.</li>
+    <li><b>Staff for Saturday and weekday 5–8pm,</b> when traffic and line value both peak.</li>
+  </ol>
+</section>
+<section class="step band" id="tests">
+  <h2>Tests</h2>
+  <p class="lead">The test suite recomputes every headline number from the raw CSVs in plain Python, without SQL, and checks the saved tables and every number quoted in the write-up against it. This is the real output of the last run.</p>
+  <div class="term" id="term"></div>
+</section>
+</main>
+<footer class="band small mute">Built from the project's own output by demo/build_demo.py. Data: Misata Studio retail star schema, CC0, synthetic.</footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent), R=D.results;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const money=v=>'$'+Math.round(v).toLocaleString('en-US');
+const k=v=>'$'+(v/1000).toFixed(0)+'k';
+const fmt=v=>typeof v==='number'?(Number.isInteger(v)?v.toLocaleString('en-US'):v.toLocaleString('en-US',{maximumFractionDigits:2})):v;
+const CATS=['Electronics','Home','Apparel','Grocery'];
+const draws=[];
+function plot(svg,fn){const go=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(W)svg.innerHTML=fn(W,H)};const ro=new ResizeObserver(go);ro.observe(svg);draws.push(go)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draws.forEach(f=>f()));
+new MutationObserver(()=>draws.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// key figures
+const tot=R['03_headline_kpis'].find(r=>r.year===''), y={};R['03_headline_kpis'].forEach(r=>y[r.year]=r);
+const growth=(y[2025].net_revenue/y[2024].net_revenue-1)*100;
+const checks=R['01_integrity_checks'], tests=D.tests.filter(l=>l.includes(' ... '));
+$('kpis').innerHTML=[[money(tot.net_revenue),'net revenue, 2024–2025'],['+'+growth.toFixed(1)+'%','revenue growth in 2025'],[tot.gross_margin_pct+'%','gross margin'],[tot.sales_lines.toLocaleString('en-US'),'sales lines analysed'],[checks.filter(c=>c.bad_rows===0).length+'/'+checks.length,'data checks return 0'],[tests.filter(l=>l.endsWith('ok')).length+'/'+tests.length,'tests pass']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+
+// navigation by hash
+const STEPS=[['question','1 Question'],['profile','2 Profile'],['clean','3 Clean'],['analyse','4 Analyse'],['explain','5 Explain'],['recommend','6 Recommend'],['tests','Tests']];
+$('nav').innerHTML=STEPS.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('');
+function route(){const h=location.hash.slice(1),id=STEPS.some(s=>s[0]===h)?h:'question';
+  document.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+id));
+  requestAnimationFrame(()=>draws.forEach(f=>f()))}
+addEventListener('hashchange',()=>{route();scrollTo({top:document.querySelector('nav').offsetTop})});route();
+
+// 1 schema
+const S=D.schema, dims=[['dim_customer','customer_key',0.17,0.2],['dim_product','product_key',0.83,0.2],['dim_store','store_key',0.17,0.8],['dim_date','date_key',0.83,0.8]];
+plot($('schema'),(W,H)=>{const ink=css('--ink'),mu=css('--mute'),bl=css('--blue'),ln=css('--line'),bg=css('--bg');
+  const box=(x,y,w,h,t,rows,strong)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" fill="${bg}" stroke="${strong?bl:ln}" stroke-width="${strong?2:1.2}" rx="4"/><text x="${x}" y="${y-6}" text-anchor="middle" font-weight="600" font-size="16" fill="${ink}">${t}</text><text x="${x}" y="${y+16}" text-anchor="middle" font-size="13" fill="${mu}">${rows}</text>`;
+  let s='';dims.forEach(([t,key,fx,fy])=>{const x=fx*W,y=fy*H;s+=`<line x1="${W/2}" y1="${H/2}" x2="${x}" y2="${y}" stroke="${bl}" stroke-width="1.5"/><text x="${(x+W/2)/2}" y="${(y+H/2)/2-8}" text-anchor="middle" font-size="13" fill="${bl}" paint-order="stroke" stroke="${bg}" stroke-width="5">${key}</text>`});
+  dims.forEach(([t,,fx,fy])=>s+=box(fx*W,fy*H,Math.min(200,W*.28),64,t,S[t].rows.toLocaleString('en-US')+' rows · '+S[t].cols.length+' columns'));
+  return s+box(W/2,H/2,Math.min(230,W*.32),76,'fact_sales',S.fact_sales.rows.toLocaleString('en-US')+' sales lines',1)});
+$('schemaList').innerHTML='<p><b>fact_sales</b> ('+S.fact_sales.rows.toLocaleString('en-US')+' rows) joins to:</p><ul>'+dims.map(([t,key])=>`<li>${t} on ${key} (${S[t].rows.toLocaleString('en-US')} rows)</li>`).join('')+'</ul>';
+
+// 2 profile
+$('tables').innerHTML='<thead><tr><th>Table</th><th class="n">Rows</th><th>Columns</th></tr></thead><tbody>'+Object.entries(S).map(([t,v])=>`<tr><td><b>${esc(t)}</b></td><td class="n">${v.rows.toLocaleString('en-US')}</td><td>${v.cols.map(esc).join(', ')}</td></tr>`).join('')+'</tbody>';
+$('sample').innerHTML='<thead><tr>'+S.fact_sales.cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr></thead><tbody>'+D.sample.map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')+'</tbody>';
+
+// 3 clean
+$('checkCount').textContent=checks.length;
+$('checks').innerHTML=checks.map(c=>`<li><span>${esc(c.check_name)}</span><b>${esc(c.bad_rows)}</b></li>`).join('');
+$('log').tBodies[0].innerHTML=D.log.map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('');
+
+// 4 SQL bench
+const files=Object.keys(D.sql);let cur=files.includes('04_kpi_two_ways')?'04_kpi_two_ways':files[0];
+function table(rows){if(!rows)return '<p class="mute">Set-up file: it creates tables or a view and returns no rows.</p>';
+  const cols=Object.keys(rows[0]),num=cols.map(c=>rows.every(r=>typeof r[c]==='number'||r[c]===''));
+  return `<table><thead><tr>${cols.map((c,i)=>`<th class="${num[i]?'n':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+cols.map((c,i)=>`<td class="${num[i]?'n':''}">${esc(r[c]===''?'all':fmt(r[c]))}</td>`).join('')+'</tr>').join('')}</tbody></table>`}
+function showFile(f){cur=f;$('fname').textContent='sql/'+f+'.sql';$('code').textContent=D.sql[f];$('result').innerHTML=table(R[f]);$('copied').textContent='';
+  document.querySelectorAll('#files button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f))}
+$('files').innerHTML=files.map(f=>`<button type="button" data-f="${esc(f)}">${esc(f.replace(/^\d+_/,'').replace(/_/g,' '))}</button>`).join('');
+$('files').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showFile(b.dataset.f)});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(D.sql[cur]);$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy is blocked here; select the code instead'}});
+showFile(cur);
+
+// 5 charts
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+$('cat').innerHTML=['All',...CATS].map(c=>`<option>${c}</option>`).join('');
+function line(W,H,o){const L=W<520?44:60,Rr=W<520?40:56,T=14,B=30,iw=W-L-Rr,ih=H-T-B,n=o.x.length;
+  const X=i=>L+i*iw/(n-1),Y=v=>T+ih*(1-(v-o.min)/(o.max-o.min)),mu=css('--mute'),ln=css('--line');let s='';
+  for(const t of o.ticks)s+=`<line x1="${L}" x2="${L+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="${ln}"${t===0&&o.min<0?' stroke-width="1.5" stroke="'+css('--ink')+'"':''}/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="${mu}">${o.f(t)}</text>`;
+  o.x.forEach((l,i)=>{if(W>=520||i%2===0)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mu}">${l}</text>`});
+  for(const se of o.series){s+=`<polyline fill="none" stroke="${se.c}" stroke-width="${se.w||2}" points="${se.v.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`+se.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${se.c}"><title>${se.n} ${o.x[i]}: ${o.f(v)}</title></circle>`).join('');
+    s+=`<text x="${X(n-1)+8}" y="${Y(se.v[n-1])+4}" font-size="12" font-weight="600" fill="${se.c}">${W<520?se.n.slice(0,4):se.n}</text>`}
+  return s}
+const nice=m=>{const st=[1,2,2.5,5,10].map(x=>x*10**Math.floor(Math.log10(m/4))).find(x=>m/x<=5);return Array.from({length:Math.floor(m/st)+1},(_,i)=>i*st)};
+plot($('growth'),(W,H)=>{const c=$('cat').value,m=D.monthly[c],max=Math.max(...m['2025'])*1.08,t=nice(max);
+  const a=m['2024'].reduce((x,y)=>x+y),b=m['2025'].reduce((x,y)=>x+y);
+  $('growthCap').textContent=`${c==='All'?'All categories':c}: ${money(a)} in 2024, ${money(b)} in 2025 (${b>=a?'+':''}${((b/a-1)*100).toFixed(1)}%).`;
+  return line(W,H,{x:MON,min:0,max:t[t.length-1],ticks:t,f:k,series:[{n:'2024',v:m['2024'],c:css('--blue2')},{n:'2025',v:m['2025'],c:css('--blue'),w:2.6}]})});
+$('cat').addEventListener('change',()=>draws.forEach(f=>f()));
+const cp=Object.fromEntries(R['05_category_profit'].map(r=>[r.category,r]));
+$('share').innerHTML=CATS.map(c=>{const r=cp[c],col=c==='Electronics'?'var(--red)':'var(--blue)';return `<div class="hbar"><b>${c}</b><div><i style="width:${r.revenue_share_pct*1.4}%;background:var(--grey)"></i></div><span></span><div style="display:flex;align-items:center"><i style="width:${r.profit_share_pct*1.4}%;background:${col}"></i><small>${Math.round(100*r.gross_profit/R['05_category_profit'].reduce((a,x)=>a+x.gross_profit,0))}% of profit · ${Math.round(100*r.gross_profit/r.revenue)}% margin</small></div></div>`}).join('');
+const dp=R['06_discount_profit'],lv=[...new Set(dp.map(r=>r.discount_pct))].sort((a,b)=>a-b);
+plot($('disc'),(W,H)=>line(W,H,{x:lv.map(v=>Math.round(v*100)+'%'),min:-10,max:60,ticks:[-10,0,10,20,30,40,50,60],f:v=>v+'%',
+  series:CATS.map(c=>({n:c,v:lv.map(d=>dp.find(r=>r.category===c&&r.discount_pct===d).gross_margin_pct),c:c==='Electronics'?css('--red'):css('--grey'),w:c==='Electronics'?2.6:1.6}))}));
+const cc=R['07_customer_concentration'][0];$('lorenzT').textContent=`The top 10% of customers bring ${cc.top_10pct_share}% of revenue`;
+plot($('lorenz'),(W,H)=>{const L=44,T=10,B=30,iw=W-L-12,ih=H-T-B,X=p=>L+p/100*iw,Y=v=>T+ih*(1-v/100),mu=css('--mute'),ln=css('--line');let s='';
+  for(const t of [0,25,50,75,100])s+=`<line x1="${L}" x2="${L+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="${ln}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="${mu}">${t}%</text><text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${mu}">${t}%</text>`;
+  s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(100)}" stroke="${mu}" stroke-dasharray="4 4"/><polyline fill="none" stroke="${css('--blue')}" stroke-width="2.6" points="${D.lorenz.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+  s+=`<circle cx="${X(10)}" cy="${Y(cc.top_10pct_share)}" r="5" fill="${css('--red')}"/><text x="${X(10)+10}" y="${Y(cc.top_10pct_share)+18}" font-size="13" fill="${css('--ink')}">Top 10%: ${cc.top_10pct_share}%</text>`;
+  return s});
+const wh=R['10_when_people_shop'],hmax=Math.max(...wh.map(r=>r.revenue)),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];let hh='<span></span>';
+for(let h=9;h<=20;h++)hh+=`<span>${h}</span>`;
+DAYS.forEach((d,i)=>{hh+=`<span style="text-align:left">${d}</span>`;for(let h=9;h<=20;h++){const r=wh.find(x=>x.day_of_week===i+1&&x.hour===h);hh+=r?`<div title="${d} ${h}:00 · ${money(r.revenue)}" style="background:color-mix(in srgb,var(--blue) ${Math.round(8+92*r.revenue/hmax)}%,var(--bg))"></div>`:'<div title="closed" style="background:var(--soft)"></div>'}});
+$('heat').innerHTML=hh;
+const day=d=>wh.filter(r=>r.day_of_week===d).reduce((a,r)=>a+r.revenue,0),sat=day(6),mt=[1,2,3,4].reduce((a,d)=>a+day(d),0)/4;
+$('heatCap').textContent=`Net revenue by day and hour (darker = more). Saturday takes ${Math.round((sat/mt-1)*100)}% more than an average Monday–Thursday. Sundays trade 10:00–18:00.`;
+
+// 6 simulator
+const capv={Electronics:.3,Home:.3,Apparel:.3,Grocery:.3},DS=D.disc,base=DS.reduce((a,r)=>a+r.gross_profit,0);
+$('caps').innerHTML=CATS.map(c=>`<label>${c}<select data-c="${c}" aria-label="${c} discount cap">${lv.slice(1).reverse().map(v=>`<option value="${v}">at most ${Math.round(v*100)}% off</option>`).join('')}</select></label>`).join('')+'<div class="bar"><button class="act" id="preset" type="button">Cap Electronics at 20%</button><button class="act" id="reset" type="button">Reset</button></div>';
+function sim(){let gp=0,rev=0,rev0=0;const loss=[];for(const r of DS){const cap=Math.min(capv[r.category],r.discount_pct),nr=r.revenue*(1-cap)/(1-r.discount_pct),cogs=r.revenue-r.gross_profit;
+    gp+=nr-cogs;rev+=nr;rev0+=r.revenue;if(nr-cogs<0)loss.push(`${r.category} at ${Math.round(r.discount_pct*100)}% off (${r.sales_lines.toLocaleString('en-US')} lines, ${money(nr-cogs)})`)}
+  const d=gp-base;$('simGp').innerHTML=`${money(gp)} <span class="${Math.abs(d)>=0.5?'pos':'mute'}" style="font-size:.5em">${Math.abs(d)>=0.5?'+'+money(d)+' vs today':'today'}</span>`;
+  $('simTxt').textContent=`Revenue ${money(rev)} (${rev>=rev0?'+':''}${money(rev-rev0)}). Gross margin ${(100*gp/rev).toFixed(1)}%, against ${(100*base/rev0).toFixed(1)}% today. ${loss.length?'Discount bands still losing money: '+loss.join('; ')+'.':'No discount band loses money.'}`;
+  document.querySelectorAll('#caps select').forEach(s=>s.value=String(capv[s.dataset.c]))}
+$('caps').addEventListener('change',e=>{if(e.target.dataset.c){capv[e.target.dataset.c]=+e.target.value;sim()}});
+$('preset').addEventListener('click',()=>{CATS.forEach(c=>capv[c]=.3);capv.Electronics=.2;sim()});
+$('reset').addEventListener('click',()=>{CATS.forEach(c=>capv[c]=.3);sim()});sim();
+
+// tests
+$('term').innerHTML='<div>$ python -m unittest -v</div>'+D.tests.map(l=>{const m=l.match(/^(\w+) \(tests\.test_project\.(\w+)\) \.\.\. (\w+)$/);
+  return m?`<div><span class="ok">${esc(m[3])}</span>  ${esc(m[2])} · ${esc(m[1].replace(/^test_/,'').replace(/_/g,' '))}</div>`:`<div${l==='OK'?' class="ok"':''}>${esc(l)}</div>`}).join('');
+}
+</script>
+</body>
+</html>

@@ -31,8 +31,9 @@ def num(v):
 
 
 con = duckdb.connect()
-load = (ROOT / "sql" / "00_load.sql").read_text().replace("'data/", f"'{ROOT}/data/")
-con.execute(load)
+con_dir = str(ROOT / "data" / "raw")
+con.execute("SET VARIABLE data_dir = ?", [con_dir])
+con.execute((ROOT / "sql" / "00_load.sql").read_text())
 con.execute((ROOT / "sql" / "02_sales_view.sql").read_text())
 
 monthly = {}

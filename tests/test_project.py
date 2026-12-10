@@ -7,10 +7,13 @@
 3. Write-up: every number quoted in README.md, docs/summary.md and
    docs/cleaning_log.md appears in the text and matches the data.
 4. Hygiene: links and images resolve, no personal paths or secrets, files small.
+5. Any data: a different shop (3 stores, 3 years, other categories, other file and
+   column names, missing optional columns) runs through the same pipeline.
 
 Run from the project root:  .venv/bin/python -m unittest -v
 """
 import csv
+import json
 import re
 import subprocess
 import sys
@@ -64,7 +67,7 @@ def pct(a, b):
 
 REV = sum(l["rev"] for l in LINES)
 GP = sum(l["gp"] for l in LINES)
-BY_YEAR = {y: [l for l in LINES if l["year"] == y] for y in (2024, 2025)}
+BY_YEAR = {y: [l for l in LINES if l["year"] == y] for y in sorted({l["year"] for l in LINES})}
 VISITS = {l["visit"] for l in LINES}
 
 cat_rev, cat_gp = Counter(), Counter()
@@ -267,7 +270,8 @@ class Pipeline(unittest.TestCase):
     def test_sales_view_is_complete(self):
         import duckdb
         con = duckdb.connect()
-        con.execute((ROOT / "sql" / "00_load.sql").read_text().replace("'data/", f"'{ROOT}/data/"))
+        con.execute("SET VARIABLE data_dir = ?", [str(RAW)])
+        con.execute((ROOT / "sql" / "00_load.sql").read_text())
         con.execute((ROOT / "sql" / "02_sales_view.sql").read_text())
         n, nulls = con.execute("""SELECT COUNT(*), COUNT(*) FILTER (WHERE store_name IS NULL OR product_name IS NULL
                                   OR segment IS NULL OR year IS NULL) FROM sales""").fetchone()
@@ -313,8 +317,9 @@ class Pipeline(unittest.TestCase):
         for l in LINES:
             m[(l["year"], l["month"])] += l["rev"]
         for r in table("08_growth"):
-            self.assertAlmostEqual(float(r["revenue_2024"]), m[(2024, int(r["month"]))], delta=1)
-            self.assertAlmostEqual(float(r["revenue_2025"]), m[(2025, int(r["month"]))], delta=1)
+            self.assertEqual((int(r["prev_year"]), int(r["latest_year"])), (2024, 2025))
+            self.assertAlmostEqual(float(r["revenue_prev_year"]), m[(2024, int(r["month"]))], delta=1)
+            self.assertAlmostEqual(float(r["revenue_latest_year"]), m[(2025, int(r["month"]))], delta=1)
         for r in table("09_growth_drivers"):
             ys = BY_YEAR[int(r["year"])]
             self.assertEqual(int(r["active_customers"]), len({l["cust"] for l in ys}))
@@ -330,7 +335,7 @@ class Pipeline(unittest.TestCase):
         conc = table("07_customer_concentration")[0]
         self.assertEqual(float(conc["top_1pct_share"]), round(top_share(0.01), 1))
         self.assertEqual(int(conc["max_visits"]), 681)
-        self.assertEqual(int(conc["customers_using_all_20_stores"]), sum(len(v) == 20 for v in cust_stores.values()))
+        self.assertEqual(int(conc["customers_using_all_stores"]), sum(len(v) == 20 for v in cust_stores.values()))
 
 DOCS = ("README.md", "docs/summary.md", "docs/cleaning_log.md")
 
@@ -412,6 +417,104 @@ class Hygiene(unittest.TestCase):
     def test_files_small_enough_for_github(self):
         for f in self.TRACKED:
             self.assertLess((ROOT / f).stat().st_size, 50 * 1024 * 1024, f)
+
+
+def make_other_shop(folder):
+    """A small shop unlike the case study: 3 stores, 3 years (the last one partial), five other
+    categories, deeper discounts, its own file and column names, and no optional columns."""
+    import random
+    from datetime import timedelta
+    rnd = random.Random(7)
+    cats = ["Toys", "Books", "Garden", "Food", "Beauty"]
+    margin = {"Toys": 0.45, "Books": 0.30, "Garden": 0.40, "Food": 0.20, "Beauty": 0.55}
+    prods = [(k, cats[k % 5], round(rnd.uniform(3, 60), 2)) for k in range(1, 31)]
+    start, days = date(2022, 1, 1), (date(2024, 6, 30) - date(2022, 1, 1)).days + 1
+    write = lambda name, head, rows: (folder / name).write_text(
+        "\n".join([",".join(head)] + [",".join(map(str, r)) for r in rows]) + "\n")
+    write("products.csv", ["product_key", "category", "cost_price"],
+          [(k, c, round(p * (1 - margin[c]), 2)) for k, c, p in prods])
+    write("branches.csv", ["branch_id", "branch_name"], [(1, "High Street"), (2, "Retail Park"), (3, "Station")])
+    write("customers.csv", ["customer_key"], [(k,) for k in range(1, 61)])
+    write("calendar.csv", ["date_key", "date"],
+          [((start + timedelta(i)).strftime("%Y%m%d"), start + timedelta(i)) for i in range(days)])
+    lines, total = [], 0.0
+    for v in range(1500):
+        d, cust, store = start + timedelta(rnd.randrange(days)), rnd.randint(1, 60), rnd.randint(1, 3)
+        hh = f"{rnd.randint(8, 21):02d}:{rnd.randint(0, 59):02d}:00"
+        for k, c, price in rnd.sample(prods, rnd.randint(1, 3)):
+            q, disc = rnd.randint(1, 4), rnd.choice([0, 0, 0.05, 0.15, 0.25, 0.4])
+            rev = round(q * price * (1 - disc), 2)
+            total += rev
+            lines.append((cust, store, k, d.strftime("%Y%m%d"), hh, q, disc, price, rev))
+    write("sales_lines.csv", ["customer_key", "branch_id", "product_key", "date_key", "time_of_day", "qty",
+                              "discount_pct", "unit_price", "net_amount"], lines)
+    (folder / "config.json").write_text(json.dumps({
+        "name": "Test shop", "data_dir": ".",
+        "files": {"fact_sales": "sales_lines.csv", "dim_customer": "customers.csv", "dim_product": "products.csv",
+                  "dim_store": "branches.csv", "dim_date": "calendar.csv"},
+        "columns": {"fact_sales": {"net_amount": "revenue", "qty": "quantity", "branch_id": "store_key"},
+                    "dim_store": {"branch_id": "store_key", "branch_name": "store_name"},
+                    "dim_product": {"cost_price": "unit_cost"}},
+        "rules": {"max_discount": 0.4, "opening_hours": ["08:00", "22:00"]}}))
+    return total, len(lines)
+
+
+class AnyData(unittest.TestCase):
+    """The pipeline is not tied to the case study: any number of stores, years or categories."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        cls.total, cls.n = make_other_shop(cls.dir)
+        cls.proc = subprocess.run([sys.executable, str(ROOT / "run_analysis.py"), "--config", str(cls.dir / "config.json"),
+                                   "--out", str(cls.dir / "out")], cwd=ROOT, capture_output=True, text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def out(self, name):
+        with open(self.dir / "out" / "tables" / f"{name}.csv", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    def test_runs_and_checks_pass(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr + self.proc.stdout)
+        self.assertTrue(all(c["bad_rows"] == "0" for c in self.out("01_integrity_checks")))
+        self.assertIn("Filled optional columns", self.proc.stdout)
+
+    def test_shape_follows_the_data(self):
+        self.assertEqual(len(self.out("11_stores")), 3)
+        self.assertEqual(len(self.out("05_category_profit")), 5)
+        self.assertEqual([r["year"] for r in self.out("09_growth_drivers")], ["2022", "2023", "2024"])
+        g = self.out("08_growth")[0]
+        self.assertEqual((g["prev_year"], g["latest_year"]), ("2023", "2024"))
+
+    def test_totals_match_the_raw_lines(self):
+        k = {r["year"]: r for r in self.out("03_headline_kpis")}
+        self.assertAlmostEqual(float(k[""]["net_revenue"]), self.total, places=1)
+        self.assertEqual(int(k[""]["sales_lines"]), self.n)
+
+    def test_all_charts_drawn(self):
+        self.assertEqual(len(list((self.dir / "out" / "charts").glob("*.png"))), 5)
+
+    def test_plain_data_folder_needs_no_config(self):
+        proc = subprocess.run([sys.executable, str(ROOT / "run_analysis.py"), "--data", str(RAW),
+                               "--out", str(self.dir / "out3")], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("Publisher's declared", proc.stdout)
+        self.assertEqual(len(list((self.dir / "out3" / "charts").glob("*.png"))), 5)
+
+    def test_missing_column_is_explained(self):
+        cfg = json.loads((self.dir / "config.json").read_text())
+        del cfg["columns"]["fact_sales"]["net_amount"]
+        bad = self.dir / "bad.json"
+        bad.write_text(json.dumps(cfg))
+        proc = subprocess.run([sys.executable, str(ROOT / "run_analysis.py"), "--config", str(bad),
+                               "--out", str(self.dir / "out2")], cwd=ROOT, capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("fact_sales.revenue", proc.stderr)
 
 
 if __name__ == "__main__":

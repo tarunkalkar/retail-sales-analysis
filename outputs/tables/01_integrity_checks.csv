@@ -12,9 +12,9 @@ null in any fact column,0
 duplicate line (all columns but sale_id),0
 fact category <> product category,0
 quantity not a positive whole number,0
-discount outside 0-30%,0
+discount outside 0% to the allowed maximum,0
 revenue off formula by more than 5 cents,0
 sale before customer joined,0
 sale before store opened,0
-sale outside opening hours 09:00-21:00,0
+sale outside opening hours,0
 untrimmed text in dimensions,0

@@ -4,16 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How the project was made</title>
-<meta name="claude:search" content="A step-by-step tutorial on how a retail sales analysis portfolio project was built, from reading the brief to a rendered walkthrough video. It is drawn as a metro line whose stations are the ten steps, coloured by the kind of tool used, with commands, code, mistakes and fixes for each step. Also a making-of, build log or process walkthrough.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a tutorial and build log for a data-analyst portfolio project
-   IDEA a metro map: one line through ten stations, the line's colour says which kind of tool was used
-   PICTURE the full route across the first screen, every station with its tools, linking down to its step
-   COLOUR white, black, line colours red (Claude connectors), blue (data and SQL), amber (checking), green (video)
-   TYPE Figtree 800 for titles and station numbers, Figtree for text, Menlo for code
-   LAYOUT title and summary across the top, route full width beneath; steps as rows with a station marker in a left column; phone: route turns vertical */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0b0b0c,#eef0f3);--mute:light-dark(#55595f,#a2a8b1);--rule:light-dark(#e3e5e8,#262b33);--code:light-dark(#f4f5f7,#161a21);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8dff);--amber:#ffb400;--green:light-dark(#00a05a,#1fc07a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -37,7 +30,7 @@ code{font:14px/1.5 Menlo,ui-monospace,monospace;overflow-wrap:anywhere}
 .route{position:relative;margin-top:34px;padding-top:8px}
 .track{position:absolute;left:28px;right:28px;top:36px;height:12px;border-radius:6px;display:flex;overflow:hidden}
 .track b{flex:1}
-.stops{position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.stops{position:relative;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
 .stops a{display:block;text-decoration:none;text-align:center;padding:0 2px 8px;border-radius:10px}
 .stops a:hover .dot,.stops a:focus-visible .dot{transform:scale(1.12)}
 .stops a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -97,16 +90,16 @@ td:first-child{font-weight:600;white-space:nowrap}
  <div class="head">
   <div>
    <h1>How the Retail Sales Analysis project was made, step by step</h1>
-   <p class="lede">Ten steps took the project from a roadmap in Google Docs to a tested SQL analysis, an interactive demo and a narrated video. Each stop below names the tools used there, the commands run, what went wrong and how it was fixed.</p>
+   <p class="lede">Eleven steps took the project from a roadmap in Google Docs to a tested SQL analysis, an interactive demo and a narrated video. Each stop below names the tools used there, the commands run, what went wrong and how it was fixed.</p>
   </div>
   <div class="legend" aria-label="Line colours">
-   <span><i style="background:var(--red)"></i>Claude connectors and artifacts</span>
+   <span><i style="background:var(--red)"></i>Planning and publishing</span>
    <span><i style="background:var(--blue)"></i>Data, SQL and Python</span>
    <span><i style="background:var(--amber)"></i>Checking and testing</span>
    <span><i style="background:var(--green)"></i>Video and sound</span>
   </div>
  </div>
- <nav class="route" aria-label="The ten steps">
+ <nav class="route" aria-label="The eleven steps">
   <div class="track" id="track"></div>
   <ol class="stops" id="stops"></ol>
  </nav>
@@ -114,7 +107,7 @@ td:first-child{font-weight:600;white-space:nowrap}
   <div><b>43,900</b><span>sales lines analysed</span></div>
   <div><b>12</b><span>SQL files</span></div>
   <div><b>19</b><span>data checks, all 0</span></div>
-  <div><b>31</b><span>tests, all passing</span></div>
+  <div><b>37</b><span>tests, all passing</span></div>
   <div><b>3:47</b><span>walkthrough video</span></div>
  </div>
 </div>
@@ -141,7 +134,7 @@ cd retail-sales-analysis
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt     # duckdb 1.4.5, matplotlib 3.9.4
 .venv/bin/python run_analysis.py               # 19 checks, 10 tables, 5 charts
-.venv/bin/python -m unittest -v                # 31 tests
+.venv/bin/python -m unittest -v                # 37 tests
 .venv/bin/python demo/build_demo.py            # rebuilds demo/index.html
 open demo/index.html</pre></div>
  
@@ -153,11 +146,11 @@ open demo/index.html</pre></div>
 const C={r:"var(--red)",b:"var(--blue)",a:"var(--amber)",g:"var(--green)"};
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const S=[
-{id:"brief",c:"r",t:"Read the brief",s:"Google Drive",
- tools:["Google Drive connector","Claude Docs connector"],
+{id:"brief",c:"r",t:"Read the brief",s:"Google Docs",
+ tools:["Google Docs"],
  why:"The roadmap \"7 Data Analyst Projects\" lives in Google Docs. Before writing any code, the whole document was read, and only Project 1, Retail Sales Analysis, was taken forward.",
- did:["Read the document with the Google Drive connector's read_file_content, using the file id from its shared link.","Pulled out what Project 1 asks for: SQL joins across tables, data cleaning, KPIs, and a short business write-up.","Wrote the short context of the whole roadmap into a Claude Doc, as a reference document."],
- out:"A one-page context doc on claude.ai, and a scope: SQL joins, cleaning, KPIs and findings for Project 1."},
+ did:["Read the whole roadmap in Google Docs.","Pulled out what Project 1 asks for: SQL joins across tables, data cleaning, KPIs, and a short business write-up.","Wrote a short summary of the whole roadmap as a reference document."],
+ out:"A one-page summary of the roadmap, and a scope: SQL joins, cleaning, KPIs and findings for Project 1."},
 {id:"data",c:"b",t:"Find the data",s:"curl",
  tools:["curl","Terminal"],
  why:"The project needs multi-table retail data that is free to publish. Two free synthetic datasets from Misata Studio (CC0 licence) were downloaded and compared.",
@@ -196,35 +189,40 @@ const S=[
  code:".venv/bin/python -m unittest -v\n...\nRan 31 tests\nOK",
  fix:[["0 tests were found at first.","The tests folder needed an __init__.py file."],["One helper hid a built-in method.","cls.run shadowed TestCase.run, so it was renamed to cls.proc."],["Mutation testing found gaps.","A wrong store join and a false claim that happened to match another number both slipped through. Full table comparisons and phrase-level claim checks were added."]],
  out:"31 of 31 tests pass, and every planted error is caught."},
-{id:"demo",c:"r",t:"Build the demo page",s:"Claude artifact",
- tools:["Python","HTML and JS","Claude artifacts","headless Chrome"],
+{id:"demo",c:"r",t:"Build the demo page",s:"HTML page",
+ tools:["Python","HTML and JS","headless Chrome"],
  why:"An HTML environment lets anyone walk through the project without installing anything.",
- did:["demo/build_demo.py reads the real outputs (tables, SQL text, test log) and writes them into demo/template.html, so the page can't drift from the project.","The page shows the six steps, every SQL file with its result, the charts, a discount-cap simulator and the test run.","Published it as a private Claude artifact with publish_files, and checked screenshots in headless Chrome at desktop and phone widths."],
+ did:["demo/build_demo.py reads the real outputs (tables, SQL text, test log) and writes them into demo/template.html, so the page can't drift from the project.","The page shows the six steps, every SQL file with its result, the charts, a discount-cap simulator and the test run.","Checked screenshots in headless Chrome at desktop and phone widths."],
  fix:[["The simulator was $1 off.","It added up rounded rows. The build now passes unrounded values."],["A chart label was rounded twice (32.53 → 32.5 → 32).","Labels now round once, from exact values."],["The tests box was cut off, and jumping to a step hid its heading.","Removed the height cap and added scroll padding."]],
- out:"demo/index.html in the repo, and the published demo on claude.ai."},
+ out:"demo/index.html in the repo: download it and open it in any browser."},
 {id:"video",c:"g",t:"Make the video",s:"HyperFrames",
  tools:["macOS say","ffmpeg","HyperFrames","GSAP","SFX library"],
- why:"A 16:9 walkthrough with an AI voiceover, timing each step so it lands.",
+ why:"A 16:9 walkthrough with a text-to-speech voiceover, timing each step so it lands.",
  did:["Wrote script.json: 14 scenes, a hook first, then the question, data, each step and finding, the recommendation, the tests and an end card.","build_vo.py voices each line with macOS say (voice Daniel), joins them with ffmpeg and writes timing.json with the start and end of every line.","build.py fills template.tpl with that timing and the project's real numbers, and asserts key figures (such as 42 / 26 / 20) so a wrong number stops the build.","Animated in HyperFrames (HTML + GSAP): counters, a star schema that draws itself, 19 checks ticking to 0, typed SQL, line and bar charts, a heatmap, a slider, the scrolling test run. Burned-in captions, a music bed and about 110 timed sound effects.","Ran hyperframes check and fixed every error, looked at a frame from every scene, then rendered."],
  code:"python3 build_vo.py Daniel 178     # voiceover + timing.json\npython3 build.py v01               # index.html + versions/index_v01.html\nnpx hyperframes check\nnpx hyperframes snapshot --at 14.6,36.4,50\nnpx hyperframes render -o \"../Retail Sales Analysis Walkthrough v01.mp4\"",
- fix:[["ElevenLabs had no API key.","Fell back to the free macOS voice. A Premium macOS voice or an ElevenLabs key can replace it, and the timing follows."],["29 check errors: text hidden under other layers, and overlapping charts.","Earlier layers now fade out fully, and sound effects use their true length."],["The question line showed raw HTML.","Splitting the text into words had cut a tag in half. Words are now coloured one by one."]],
+ fix:[["29 check errors: text hidden under other layers, and overlapping charts.","Earlier layers now fade out fully, and sound effects use their true length."],["The question line showed raw HTML.","Splitting the text into words had cut a tag in half. Words are now coloured one by one."]],
  out:"Retail Sales Analysis Walkthrough v01.mp4: 1920×1080, 30 fps, 3:47, 17 MB."},
 {id:"ship",c:"r",t:"Ship to GitHub",s:"public repo",
  tools:["git","GitHub (public repo)"],
  why:"Only after the tests, demo and video were done was the project published as a public GitHub repository.",
- did:["Set the commit author to the GitHub account, using its private noreply email address.","Added this tutorial (HTML and PDF) and a how-to-use guide to docs/, linked from the README, and re-ran all 31 tests.","Created the public repository on GitHub, pushed, and checked that the README, charts and Mermaid diagram display."],
- out:"github.com/tarunkalkar/retail-sales-analysis"}
+ did:["Added this tutorial (HTML and PDF) and a how-to-use guide, linked from the README, and re-ran all 31 tests.","Created the public repository on GitHub and uploaded every folder.","Downloaded a fresh copy from GitHub, ran the analysis and the tests in it, and checked that the README, charts and Mermaid diagram display."],
+ out:"github.com/tarunkalkar/retail-sales-analysis"},
+{id:"reuse",c:"b",t:"Make it reusable",s:"config.json",
+ tools:["Python","DuckDB variables","JSON config"],
+ why:"The first version was wired to one dataset: 20 stores, 2024 against 2025, four named categories, a 30% discount cap and fixed opening hours. Now it runs on any retail data in the same five-table shape.",
+ did:["Replaced every fixed year with \"the latest year against the year before\", and \"all 20 stores\" with a count of the stores in the data.","Moved the shop's own rules (deepest discount, opening hours, the publisher's totals) into config.json. A rule left out is simply not checked.","Let the config rename files and columns, so an export with other names (net_amount, branch_id) works without editing it.","Filled optional columns a dataset may not have: the calendar fields come from the date, and missing names and regions get a placeholder. A missing required column stops the run with a message naming it.","Chart titles are now written from the numbers: the category whose profit lags its revenue, the deepest discount, the busiest day."],
+ code:"# the case study\n.venv/bin/python run_analysis.py\n\n# your own export, with your own file and column names\ncp config.example.json my_config.json      # then edit it\n.venv/bin/python run_analysis.py --config my_config.json --out my_outputs",
+ fix:[["The year label fell to $0 on a partial year.","It now sits on the last month that has data."],["A Tuesday peak was compared with an average that included Tuesday.","A weekday peak is now measured against the other six days."],["Colour-scale labels all read $2k on a small shop.","Small amounts now show one decimal place."]],
+ out:"6 new tests: a second, very different shop (3 stores, 3 years, other categories and column names) runs through the same pipeline, and so does a bare data folder with no config. 37 of 37 pass."}
 ];
 const T=[
-["Google Drive connector","Reads Google Docs from Claude","Read the brief","Opened the roadmap without copy-pasting"],
-["Claude Docs connector","Living documents on claude.ai","Read the brief","Kept the context as an editable doc"],
+["Google Docs","Where the project roadmap lives","Read the brief","The brief and its context in one place"],
 ["curl","Command-line downloader","Find the data","Fetched the dataset files directly"],
 ["Python 3 + venv","Language and an isolated set of libraries","Set up, charts, tests, demo, video","Free, and the standard for analysts"],
-["DuckDB 1.4.5","SQL database that reads CSVs directly, with no server","Profile and clean, Analyse in SQL","Real SQL joins on files, with nothing to install or host"],
+["DuckDB 1.4.5","SQL database that reads CSVs directly, with no server","Profile and clean, Analyse in SQL, Make it reusable","Real SQL joins on files, with nothing to install or host"],
 ["matplotlib 3.9.4","Python charting library","Charts and write-up","Static PNG charts that display on GitHub"],
 ["git","Version control","Set up onward","History of every change, ready to push"],
 ["unittest","Python's built-in test runner","Test everything","Nothing extra to install"],
-["Claude artifacts","Hosted pages on claude.ai (publish_files)","Build the demo page","A private, shareable demo link"],
 ["Headless Chrome","Chrome without a window, for screenshots","Build the demo page","Checked the page at phone and desktop widths"],
 ["macOS say","Built-in text-to-speech","Make the video","Free voiceover, scriptable per line"],
 ["ffmpeg","Audio and video toolkit","Make the video","Joined the voice lines and checked the final file"],

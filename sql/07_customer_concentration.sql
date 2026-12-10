@@ -11,5 +11,5 @@ SELECT COUNT(*)                                                     AS customers
        ROUND(100 * SUM(revenue) FILTER (WHERE rn > n * 0.50) / SUM(revenue), 1)  AS bottom_50pct_share,
        MEDIAN(visits)                                               AS median_visits,
        MAX(visits)                                                  AS max_visits,
-       SUM((stores_used = 20)::INT)                                 AS customers_using_all_20_stores
+       SUM((stores_used = (SELECT COUNT(*) FROM dim_store))::INT)  AS customers_using_all_stores
 FROM ranked;

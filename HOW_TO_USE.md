@@ -1,6 +1,6 @@
 # How to use this project
 
-There are three ways in, depending on how much time you have.
+There are four ways in, depending on how much time you have. The fourth runs the same analysis on your own data.
 
 ## 1. Read it (2 minutes, nothing to install)
 
@@ -26,7 +26,7 @@ cd retail-sales-analysis
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python run_analysis.py          # 19 checks, 10 tables, 5 charts
-.venv/bin/python -m unittest -v           # 31 tests
+.venv/bin/python -m unittest -v           # 37 tests
 ```
 
 On Windows, use `py -m venv .venv` and replace `.venv/bin/` with `.venv\Scripts\`.
@@ -62,15 +62,50 @@ con.sql("""
 3. Run `.venv/bin/python -m unittest -v`. The tests recompute every number in plain Python. If a table or a sentence in the docs no longer matches, the failing test names the file and the value.
 4. Rebuild the demo page with `.venv/bin/python demo/build_demo.py`.
 
+## 4. Use it on your own data (any number of stores)
+
+The analysis is not tied to the case study. It works for any shop whose sales can be exported as five tables: one row per sales line, plus customers, products, stores and dates. One store or five hundred, one year or ten.
+
+### What your data needs
+
+| Table | Required columns | Optional (filled in if missing) |
+|---|---|---|
+| sales lines | `customer_key`, `store_key`, `product_key`, `date_key`, `quantity`, `revenue` | `sale_id`, `time_of_day`, `discount_pct`, `unit_price`, `category` |
+| products | `product_key`, `category`, `unit_cost` | `product_name`, `subcategory`, `brand`, `list_price` |
+| customers | `customer_key` | `customer_name`, `segment`, `city`, `region`, `joined_on` |
+| stores | `store_key` | `store_name`, `store_type`, `city`, `region`, `opened_on` |
+| dates | `date_key`, `date` | `year`, `month`, `day_of_week`, `day_name`, `is_weekend`, `is_holiday` |
+
+`revenue` is the net amount after discounts. `unit_cost` is what one unit costs you, which is what makes gross profit possible. Calendar columns are worked out from `date`. Without `time_of_day`, the "when people shop" chart shows days instead of hours.
+
+### Steps
+
+1. Export the five tables as CSV files into one folder, for example `my_data/`.
+2. If the files are named `fact_sales.csv`, `dim_customer.csv`, `dim_product.csv`, `dim_store.csv` and `dim_date.csv` and use the column names above, run:
+   ```bash
+   .venv/bin/python run_analysis.py --data my_data --out my_outputs
+   ```
+3. Otherwise, copy `config.example.json` to `my_config.json` and edit it:
+   - `files`: your file name for each table.
+   - `columns`: your column name on the left, the name above on the right, such as `"net_amount": "revenue"`.
+   - `rules` (optional): `max_discount` and `opening_hours` become integrity checks; `hours_note` is printed under the heatmap.
+   - `data_dir`: the folder with your CSVs, relative to the config file.
+
+   Then run `.venv/bin/python run_analysis.py --config my_config.json --out my_outputs`.
+4. Read the first lines it prints. It lists any optional columns it filled in, and every integrity check must return 0. If a check fails, the run stops and names the check and the number of bad rows. Fix the data, or the rule in the config, and run again.
+5. Open `my_outputs/charts/`. Every chart title is written from your numbers: the growth of your latest year against the year before, the category whose profit lags its revenue, the discount depth where margin turns negative, how concentrated your customers are, and your busiest day and hour.
+6. Use `my_outputs/tables/` for the exact figures behind each chart, and the SQL in `sql/` to dig further (section 3).
+
 ## Project map
 
 | Path | What it is |
 |---|---|
 | `data/raw/` | The five source CSVs, unchanged (synthetic data, CC0) |
 | `sql/` | 12 queries: load, checks, the joined view, then one question per file |
-| `run_analysis.py` | Runs every query, checks the results, writes tables and charts |
+| `run_analysis.py` | Runs every query, checks the results, writes tables and charts; `--data`, `--config`, `--out` for your own data |
+| `config.json`, `config.example.json` | The case study's settings, and a template for yours |
 | `outputs/` | Result tables (CSV) and charts (PNG) |
-| `tests/test_project.py` | 31 tests: independent numbers, pipeline, write-up claims, hygiene |
+| `tests/test_project.py` | 37 tests: independent numbers, pipeline, write-up claims, hygiene, and a second shop |
 | `demo/` | The interactive walk-through page and the script that builds it |
 | `docs/` | Summary, cleaning log, and the how-it-was-made tutorial (HTML and PDF) |
 
@@ -82,3 +117,5 @@ con.sql("""
 | `Ran 0 tests` | Run the tests from the project folder, not from inside `tests/` |
 | The demo shows code on GitHub | Download the repository and open `demo/index.html` locally (section 2) |
 | Charts look different | The versions in `requirements.txt` are pinned. Install exactly those. |
+| `Missing required columns: ...` | Map your column names under `columns` in your config |
+| A check fails on your data | The run names the check and how many rows. Fix those rows, or change the rule in `rules` |

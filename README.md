@@ -107,10 +107,10 @@ Source: <https://www.misata.studio/datasets/retail-star-schema>. The five CSVs d
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python run_analysis.py
-.venv/bin/python -m unittest -v      # 31 tests
+.venv/bin/python -m unittest -v      # 37 tests
 ```
 
-`run_analysis.py` loads the CSVs into DuckDB and asserts that all 19 integrity checks return 0. It also checks that the publisher's declared totals reproduce. It then runs every query in `sql/`, writes each result to `outputs/tables/`, and draws the charts in `outputs/charts/`.
+`run_analysis.py` loads the CSVs into DuckDB and asserts that all 19 integrity checks return 0. It also checks that the publisher's declared totals reproduce (they are listed in `config.json`). It then runs every query in `sql/`, writes each result to `outputs/tables/`, and draws the charts in `outputs/charts/`.
 
 `tests/test_project.py` recomputes every headline number from the raw CSVs in plain Python, without DuckDB or SQL, and checks that the saved tables and every number quoted in this README, the summary and the cleaning log match it.
 
@@ -127,6 +127,16 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | `sql/08_growth.sql`, `sql/09_growth_drivers.sql` | Year-over-year growth and its drivers |
 | `sql/10_when_people_shop.sql` | Revenue by day and hour |
 | `sql/11_stores.sql` | Store league table |
+
+## Use it on your own data
+
+Nothing in the pipeline is tied to this dataset. It runs on any retail sales data in the same five-table shape, for any number of stores, customers, products, categories and years:
+
+```bash
+.venv/bin/python run_analysis.py --data path/to/your_csvs --out your_outputs
+```
+
+If your files or columns have other names, copy `config.example.json`, map them there and run with `--config`. The same file holds your shop's own rules (deepest discount, opening hours), which the integrity checks then enforce. A missing required column stops the run with a message that names it; optional columns are derived or filled. [HOW_TO_USE.md](HOW_TO_USE.md#4-use-it-on-your-own-data-any-number-of-stores) walks through it. A test runs a second, very different shop (3 stores, 3 years, other categories and column names) through the whole pipeline on every run.
 
 ## Resume line
 

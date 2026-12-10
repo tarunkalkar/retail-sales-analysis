@@ -1,0 +1,14 @@
+{
+  "name": "Misata Studio retail star schema (synthetic data)",
+  "data_dir": "data/raw",
+  "rules": {
+    "max_discount": 0.30,
+    "opening_hours": ["09:00", "21:00"],
+    "hours_note": "Stores open 09:00-21:00; Sundays 10:00-18:00."
+  },
+  "expected": {
+    "category_revenue_share_pct": {"Electronics": 42.0, "Home": 26.0, "Apparel": 20.0, "Grocery": 12.0},
+    "first_month_revenue": 82000,
+    "last_month_revenue": 148000
+  }
+}

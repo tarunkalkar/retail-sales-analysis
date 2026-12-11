@@ -1,0 +1,6 @@
+store_type,stores,p10_daily_revenue,median_daily_revenue,p90_daily_revenue,share_of_revenue_pct
+Flagship,29114,996.0,1682.0,2995.0,11.4
+Standard,656371,251.0,459.0,843.0,70.2
+Express,147157,160.0,303.0,571.0,10.5
+Outlet,147396,115.0,227.0,437.0,7.9
+All stores,980038,186.0,401.0,833.0,100.0

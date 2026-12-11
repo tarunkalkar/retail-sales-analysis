@@ -70,7 +70,17 @@ test_lines = [l for l in tests.stderr.splitlines() if " ... " in l or l.startswi
 sql = {f.stem: f.read_text() for f in sorted((ROOT / "sql").glob("*.sql"))}
 results = {f.stem: [{k: num(v) for k, v in r.items()} for r in rows(f.stem)] for f in sorted(TABLES.glob("*.csv"))}
 
-DATA = dict(disc=disc, monthly=monthly, lorenz=lorenz, schema=schema, sample=sample, log=log, tests=test_lines, sql=sql, results=results)
+# the million-store run (scale/run_at_scale.py), when its outputs are in the repository
+WORLD = ROOT / "outputs" / "world"
+world = None
+if (WORLD / "run_log.json").exists():
+    world = dict(log=json.loads((WORLD / "run_log.json").read_text()),
+                 tables={p.stem: [{k: num(v) for k, v in r.items()} for r in csv.DictReader(open(p, newline=""))]
+                         for p in sorted((WORLD / "tables").glob("*.csv"))},
+                 sql={f.stem: f.read_text() for f in sorted((ROOT / "scale" / "sql" / "report").glob("*.sql"))})
+
+DATA = dict(disc=disc, monthly=monthly, lorenz=lorenz, schema=schema, sample=sample, log=log, tests=test_lines, sql=sql,
+            results=results, world=world)
 blob = json.dumps(DATA, separators=(",", ":")).replace("</", "<\\/")
 html = (ROOT / "demo" / "template.html").read_text().replace("__DATA__", blob)
 (ROOT / "demo" / "index.html").write_text(html)

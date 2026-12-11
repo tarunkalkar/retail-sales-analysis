@@ -337,7 +337,7 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(int(conc["max_visits"]), 681)
         self.assertEqual(int(conc["customers_using_all_stores"]), sum(len(v) == 20 for v in cust_stores.values()))
 
-DOCS = ("README.md", "docs/summary.md", "docs/cleaning_log.md")
+DOCS = ("README.md", "docs/summary.md", "docs/cleaning_log.md", "docs/scaling.md", "HOW_TO_USE.md")
 
 
 class WriteUp(unittest.TestCase):

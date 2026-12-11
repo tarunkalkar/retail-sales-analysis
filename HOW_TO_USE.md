@@ -1,12 +1,13 @@
 # How to use this project
 
-There are four ways in, depending on how much time you have. The fourth runs the same analysis on your own data.
+There are five ways in, depending on how much time you have. The fourth runs the same analysis on your own data, and the fifth runs it for a chain of any size, up to a million stores around the world.
 
 ## 1. Read it (2 minutes, nothing to install)
 
 - **[README.md](README.md)**: the question, the one-line answer, the data, the KPI definitions and the five charts.
 - **[docs/summary.md](docs/summary.md)**: the findings and recommendations on one page.
 - **[docs/cleaning_log.md](docs/cleaning_log.md)**: every data check and cleaning rule, with its row count.
+- **[docs/scaling.md](docs/scaling.md)**: how the same analysis runs for a million stores in 33 countries, with measured times.
 - **[docs/how-it-was-made.pdf](docs/how-it-was-made.pdf)**: a step-by-step tutorial on how the project was built, which tool was used at each step, and what went wrong along the way. GitHub shows the PDF in the browser. [docs/how-it-was-made.html](docs/how-it-was-made.html) is the same tutorial as a web page: download it and open it in a browser.
 
 ## 2. Click through it (5 minutes, nothing to install)
@@ -26,7 +27,7 @@ cd retail-sales-analysis
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python run_analysis.py          # 19 checks, 10 tables, 5 charts
-.venv/bin/python -m unittest -v           # 37 tests
+.venv/bin/python -m unittest -v           # 55 tests
 ```
 
 On Windows, use `py -m venv .venv` and replace `.venv/bin/` with `.venv\Scripts\`.
@@ -96,6 +97,25 @@ The analysis is not tied to the case study. It works for any shop whose sales ca
 5. Open `my_outputs/charts/`. Every chart title is written from your numbers: the growth of your latest year against the year before, the category whose profit lags its revenue, the discount depth where margin turns negative, how concentrated your customers are, and your busiest day and hour.
 6. Use `my_outputs/tables/` for the exact figures behind each chart, and the SQL in `sql/` to dig further (section 3).
 
+## 5. Scale it up (a million stores, any number of countries)
+
+Use this path when the sales lines no longer fit comfortably in memory, when they arrive every day, or when stores sell in more than one currency or time zone. [docs/scaling.md](docs/scaling.md) explains the design.
+
+1. Try it on a generated chain. Start small, then go big:
+   ```bash
+   .venv/bin/python scale/generate_world.py --stores 10000 --days 7 --out world_lake
+   .venv/bin/python scale/run_at_scale.py --lake world_lake --out world_out --max-discount 0.3
+   ```
+   `--stores 1000000` writes about 2 GB and runs in a few minutes on a laptop.
+2. Or turn your own five CSV files into a lake. It takes the same config file as section 4:
+   ```bash
+   .venv/bin/python scale/to_lake.py --config my_config.json --out my_lake --country GB --currency GBP
+   .venv/bin/python scale/run_at_scale.py --lake my_lake --out my_scale_outputs --currency GBP
+   ```
+3. Read the first lines it prints: how many days are new, how many lines each day had, and how many were set aside. `tables/01_rejected_lines.csv` gives the reasons, and `tables/00_days.csv` shows any day held back because too much of it was broken.
+4. Add new days to `sales/` and run again. Only the new or changed days are read. Keep the `state` folder between runs: it holds the daily summaries.
+5. The results go to `tables/` with the same numbered questions as the case study, plus `12_countries` (growth reported and at constant currency), `13_growth_bridge` (like-for-like, new stores, closed stores, exchange rates) and `14_store_spread`. `charts/` holds the growth bridge and growth by country, and `run_log.json` holds the counts and timings.
+
 ## Project map
 
 | Path | What it is |
@@ -106,6 +126,9 @@ The analysis is not tied to the case study. It works for any shop whose sales ca
 | `config.json`, `config.example.json` | The case study's settings, and a template for yours |
 | `outputs/` | Result tables (CSV) and charts (PNG) |
 | `tests/test_project.py` | 37 tests: independent numbers, pipeline, write-up claims, hygiene, and a second shop |
+| `scale/` | The same analysis at any size: `generate_world.py` (a synthetic worldwide chain), `to_lake.py` (CSVs to a Parquet lake), `run_at_scale.py`, and its SQL |
+| `outputs/world/` | Tables, charts and run log of the 1,000,000-store run |
+| `tests/test_scale.py` | 18 tests: the scale path gives the case study's answers, catches every planted error, applies exchange rates, and reruns only what changed |
 | `demo/` | The interactive walk-through page and the script that builds it |
 | `docs/` | Summary, cleaning log, and the how-it-was-made tutorial (HTML and PDF) |
 
@@ -119,3 +142,5 @@ The analysis is not tied to the case study. It works for any shop whose sales ca
 | Charts look different | The versions in `requirements.txt` are pinned. Install exactly those. |
 | `Missing required columns: ...` | Map your column names under `columns` in your config |
 | A check fails on your data | The run names the check and how many rows. Fix those rows, or change the rule in `rules` |
+| A day is `HELD BACK` at scale | More than `--max-reject-pct` of its lines broke a rule. See `tables/01_rejected_lines.csv`, fix the feed, and run again |
+| A big run runs out of memory | Pass `--memory-limit 8GB` (DuckDB then spills to disk), or split each day into more, smaller files |

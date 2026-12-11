@@ -107,7 +107,7 @@ Source: <https://www.misata.studio/datasets/retail-star-schema>. The five CSVs d
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python run_analysis.py
-.venv/bin/python -m unittest -v      # 37 tests
+.venv/bin/python -m unittest -v      # 55 tests
 ```
 
 `run_analysis.py` loads the CSVs into DuckDB and asserts that all 19 integrity checks return 0. It also checks that the publisher's declared totals reproduce (they are listed in `config.json`). It then runs every query in `sql/`, writes each result to `outputs/tables/`, and draws the charts in `outputs/charts/`.
@@ -138,9 +138,24 @@ Nothing in the pipeline is tied to this dataset. It runs on any retail sales dat
 
 If your files or columns have other names, copy `config.example.json`, map them there and run with `--config`. The same file holds your shop's own rules (deepest discount, opening hours), which the integrity checks then enforce. A missing required column stops the run with a message that names it; optional columns are derived or filled. [HOW_TO_USE.md](HOW_TO_USE.md#4-use-it-on-your-own-data-any-number-of-stores) walks through it. A test runs a second, very different shop (3 stores, 3 years, other categories and column names) through the whole pipeline on every run.
 
+## Scale it to a million stores
+
+[`scale/`](scale) runs the same analysis for a chain of any size, in any number of countries and currencies. Each store's business day lands as Parquet files and is checked line by line. A bad line is set aside with its reason instead of stopping the run. Each day is then folded once into five small summaries, in one reporting currency, and every question is answered from those summaries. A rerun only processes new or changed days. On the 20-store case study it gives the same tables as `run_analysis.py`, and the tests check this on every run.
+
+Tested on a generated chain of 1,000,000 stores in 33 countries and 29 currencies: 108 million sales lines, about 7.7 million a day, run on one laptop. [docs/scaling.md](docs/scaling.md) explains what changes at that size and why, gives the measured times, and estimates what a billion lines a day would take.
+
+```bash
+.venv/bin/python scale/generate_world.py --stores 10000 --days 7 --out world_lake
+.venv/bin/python scale/run_at_scale.py --lake world_lake --out world_out --max-discount 0.3
+```
+
+| | |
+|---|---|
+| ![](outputs/world/charts/1_growth_bridge.png) | ![](outputs/world/charts/2_country_growth.png) |
+
 ## Resume line
 
-Analysed 43,900 sales lines across a 5-table star schema (synthetic retail data) in SQL/DuckDB to find where a 20-store chain makes its profit. Found that Electronics delivers 42% of revenue but 26% of gross profit, and loses money at 30% discounts. Recommended capping Electronics discounts at 20% and setting discount depth per category.
+Analysed 43,900 sales lines across a 5-table star schema (synthetic retail data) in SQL/DuckDB to find where a 20-store chain makes its profit. Found that Electronics delivers 42% of revenue but 26% of gross profit, and loses money at 30% discounts. Recommended capping Electronics discounts at 20% and setting discount depth per category. Scaled the pipeline to 1,000,000 stores in 33 countries (108M lines, incremental daily summaries, multi-currency), with tests proving the summaries match the line-level results.
 
 ## Licence
 

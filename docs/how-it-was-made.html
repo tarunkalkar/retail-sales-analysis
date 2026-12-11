@@ -30,7 +30,7 @@ code{font:14px/1.5 Menlo,ui-monospace,monospace;overflow-wrap:anywhere}
 .route{position:relative;margin-top:34px;padding-top:8px}
 .track{position:absolute;left:28px;right:28px;top:36px;height:12px;border-radius:6px;display:flex;overflow:hidden}
 .track b{flex:1}
-.stops{position:relative;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.stops{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
 .stops a{display:block;text-decoration:none;text-align:center;padding:0 2px 8px;border-radius:10px}
 .stops a:hover .dot,.stops a:focus-visible .dot{transform:scale(1.12)}
 .stops a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -90,7 +90,7 @@ td:first-child{font-weight:600;white-space:nowrap}
  <div class="head">
   <div>
    <h1>How the Retail Sales Analysis project was made, step by step</h1>
-   <p class="lede">Eleven steps took the project from a roadmap in Google Docs to a tested SQL analysis, an interactive demo and a narrated video. Each stop below names the tools used there, the commands run, what went wrong and how it was fixed.</p>
+   <p class="lede">Twelve steps took the project from a roadmap in Google Docs to a tested SQL analysis, an interactive demo, a narrated video and a version that runs for a million stores. Each stop below names the tools used there, the commands run, what went wrong and how it was fixed.</p>
   </div>
   <div class="legend" aria-label="Line colours">
    <span><i style="background:var(--red)"></i>Planning and publishing</span>
@@ -99,7 +99,7 @@ td:first-child{font-weight:600;white-space:nowrap}
    <span><i style="background:var(--green)"></i>Video and sound</span>
   </div>
  </div>
- <nav class="route" aria-label="The eleven steps">
+ <nav class="route" aria-label="The twelve steps">
   <div class="track" id="track"></div>
   <ol class="stops" id="stops"></ol>
  </nav>
@@ -107,7 +107,8 @@ td:first-child{font-weight:600;white-space:nowrap}
   <div><b>43,900</b><span>sales lines analysed</span></div>
   <div><b>12</b><span>SQL files</span></div>
   <div><b>19</b><span>data checks, all 0</span></div>
-  <div><b>37</b><span>tests, all passing</span></div>
+  <div><b>55</b><span>tests, all passing</span></div>
+  <div><b>1,000,000</b><span>stores in the scale test</span></div>
   <div><b>3:47</b><span>walkthrough video</span></div>
  </div>
 </div>
@@ -134,8 +135,11 @@ cd retail-sales-analysis
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt     # duckdb 1.4.5, matplotlib 3.9.4
 .venv/bin/python run_analysis.py               # 19 checks, 10 tables, 5 charts
-.venv/bin/python -m unittest -v                # 37 tests
+.venv/bin/python -m unittest -v                # 55 tests
 .venv/bin/python demo/build_demo.py            # rebuilds demo/index.html
+# the same analysis for a generated chain of 10,000 stores (try 1000000 next)
+.venv/bin/python scale/generate_world.py --stores 10000 --days 7 --out world_lake
+.venv/bin/python scale/run_at_scale.py --lake world_lake --out world_out --max-discount 0.3
 open demo/index.html</pre></div>
  
 </div>
@@ -213,19 +217,27 @@ const S=[
  did:["Replaced every fixed year with \"the latest year against the year before\", and \"all 20 stores\" with a count of the stores in the data.","Moved the shop's own rules (deepest discount, opening hours, the publisher's totals) into config.json. A rule left out is simply not checked.","Let the config rename files and columns, so an export with other names (net_amount, branch_id) works without editing it.","Filled optional columns a dataset may not have: the calendar fields come from the date, and missing names and regions get a placeholder. A missing required column stops the run with a message naming it.","Chart titles are now written from the numbers: the category whose profit lags its revenue, the deepest discount, the busiest day."],
  code:"# the case study\n.venv/bin/python run_analysis.py\n\n# your own export, with your own file and column names\ncp config.example.json my_config.json      # then edit it\n.venv/bin/python run_analysis.py --config my_config.json --out my_outputs",
  fix:[["The year label fell to $0 on a partial year.","It now sits on the last month that has data."],["A Tuesday peak was compared with an average that included Tuesday.","A weekday peak is now measured against the other six days."],["Colour-scale labels all read $2k on a small shop.","Small amounts now show one decimal place."]],
- out:"6 new tests: a second, very different shop (3 stores, 3 years, other categories and column names) runs through the same pipeline, and so does a bare data folder with no config. 37 of 37 pass."}
+ out:"6 new tests: a second, very different shop (3 stores, 3 years, other categories and column names) runs through the same pipeline, and so does a bare data folder with no config. 37 of 37 pass."},
+{id:"scale",c:"b",t:"Scale it worldwide",s:"Parquet lake",
+ tools:["DuckDB","Parquet","Python","unittest"],
+ why:"The reusable version still read every sales line into memory and stopped at the first bad row. A chain of a million stores in many countries sells around a billion lines a day, in dozens of currencies and time zones, and some feed is always broken. The questions stay the same; how the lines are stored and read changes.",
+ did:["scale/generate_world.py builds a synthetic chain of any size: 33 countries, 29 currencies, local opening hours, stores opening and closing, daily exchange rates and a few lines broken on purpose. At 1,000,000 stores it wrote 108 million lines, about 2 GB of Parquet, in 49 seconds.","scale/run_at_scale.py reads each store business day once. day_checks.sql tests every line against every rule and sets bad lines aside with their reasons; day_summaries.sql folds the clean ones into five small daily summaries in US dollars.","The questions in scale/sql/report/ read only the summaries. New ones: growth by country reported and at constant currency, a growth bridge (like-for-like, new stores, closed stores, exchange rates) and the spread of revenue across the estate.","A rerun only processes days that are new or whose files changed. If products or exchange rates change, every day is processed again.","Wrote docs/scaling.md: what breaks at a million stores and what replaces it, the measured times, and an estimate for a billion lines a day."],
+ code:"# a million stores, one week in each of two years\n.venv/bin/python scale/generate_world.py --stores 1000000 --days 7 --out world_lake\n.venv/bin/python scale/run_at_scale.py --lake world_lake --out outputs/world --max-discount 0.3\n\n# the case study through the same path\n.venv/bin/python scale/to_lake.py --out lake\n.venv/bin/python scale/run_at_scale.py --lake lake --out lake_out",
+ fix:[["Margins came out at minus 85% in some countries.","Costs were one US-dollar figure while prices followed each country's price level. A sales line can now carry its own cost in local currency, and the generator writes one."],["A line sent twice lost both copies.","The two duplicate checks could each reject a different copy. Both now keep the first copy as it arrived."],["Unit counts came back as decimals.","Very large sums were saved to Parquet as floating point. They are now cast to whole numbers first."],["A monthly total differed by $1, now and then.","It sat exactly on 50 cents, and parallel summing changes the order of the additions. The test now allows one unit in the last rounded digit."],["Two lines in one visit could be the same product.","The generator now spaces the products within a visit."]],
+ out:"18 new tests: the case study gives the same tables through the summaries, every planted error is caught, exchange rates are applied, and reruns only touch what changed. 55 of 55 pass."}
 ];
 const T=[
 ["Google Docs","Where the project roadmap lives","Read the brief","The brief and its context in one place"],
 ["curl","Command-line downloader","Find the data","Fetched the dataset files directly"],
 ["Python 3 + venv","Language and an isolated set of libraries","Set up, charts, tests, demo, video","Free, and the standard for analysts"],
-["DuckDB 1.4.5","SQL database that reads CSVs directly, with no server","Profile and clean, Analyse in SQL, Make it reusable","Real SQL joins on files, with nothing to install or host"],
+["DuckDB 1.4.5","SQL database that reads CSVs directly, with no server","Profile and clean, Analyse in SQL, Make it reusable, Scale it worldwide","Real SQL joins on files, with nothing to install or host"],
 ["matplotlib 3.9.4","Python charting library","Charts and write-up","Static PNG charts that display on GitHub"],
 ["git","Version control","Set up onward","History of every change, ready to push"],
 ["unittest","Python's built-in test runner","Test everything","Nothing extra to install"],
 ["Headless Chrome","Chrome without a window, for screenshots","Build the demo page","Checked the page at phone and desktop widths"],
 ["macOS say","Built-in text-to-speech","Make the video","Free voiceover, scriptable per line"],
 ["ffmpeg","Audio and video toolkit","Make the video","Joined the voice lines and checked the final file"],
+["Parquet","Compressed column file format","Scale it worldwide","Small files that DuckDB and every warehouse read directly, split by day"],
 ["HyperFrames 0.9.104 + GSAP","Videos written as HTML and animation timelines","Make the video","Every frame driven by the real numbers, rebuilt with one command"]
 ];
 document.getElementById("track").innerHTML=S.map(x=>`<b style="background:${C[x.c]}"></b>`).join("");

@@ -1,0 +1,16 @@
+{
+ "stores": 1000000,
+ "countries": 33,
+ "currencies": 29,
+ "reporting_currency": "USD",
+ "days": 14,
+ "days_processed_this_run": 14,
+ "days_held_back": [],
+ "sales_lines": 108086619,
+ "rejected_lines": 10609,
+ "lake_sales_mb": 1857.1,
+ "summaries_mb": 2594.2,
+ "seconds_per_day_processed": 7.1,
+ "report_seconds": 46.4,
+ "total_seconds": 146.6
+}
